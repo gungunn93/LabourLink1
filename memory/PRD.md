@@ -47,6 +47,12 @@ Make the existing LabourLink application fully functional for real multi-user us
 - Editable calendar cycles Available → Busy → clear on click; past dates disabled. Public profile shows read-only version with month navigation.
 - Testing agent iteration 8 verified 100% (11/11 backend + full frontend flow).
 
+## Availability In Search shipped (Jan 2026 · iteration 9)
+- `GET /api/jobs` now accepts `date=YYYY-MM-DD` (exact match on `job_date`) and `available_only=true` (worker JWT only) which intersects listings with the worker's available days.
+- `/jobs` UI: new date input + "Only jobs on my available days" toggle (worker-only) + "Clear filters" button. Auto-refetches when date/toggle change.
+- Fixed a stale-closure race in `clearFilters` after test agent flag.
+- Testing agent iteration 9 verified 100% (10/10 backend + all frontend criteria).
+
 ## Next tasks
 - Exercise a complete assigned-job lifecycle with two browser sessions and Razorpay test checkout.
 - Optional: enable Razorpay webhook once the dashboard secret is available.

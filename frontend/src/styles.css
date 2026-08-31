@@ -251,3 +251,8 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 .cal-dot.busy { background: #d93a3a; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
 .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Jobs filter row */
+.filter-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0 16px; padding: 10px 14px; background: var(--bg-2); border-radius: 12px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--teal); font-weight: 600; cursor: pointer; user-select: none; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; }

@@ -1,7 +1,7 @@
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required
 from extensions import db
-from models import Job, JobCategory, Application, EmployerProfile, User
+from models import Job, JobCategory, Application, EmployerProfile, User, WorkerAvailability
 from services.algorithms import match_score
 from services.notifications import notify
 from utils.responses import ok, err
@@ -23,8 +23,14 @@ def list_jobs():
     category = request.args.get("category")
     min_wage = request.args.get("min_wage", type=float)
     max_wage = request.args.get("max_wage", type=float)
+    date_filter = (request.args.get("date") or "").strip() or None
+    available_only = (request.args.get("available_only") or "").lower() in ("1", "true", "yes")
     sort = request.args.get("sort", "newest")
     me = optional_user()
+    available_dates = None
+    if available_only and me and me.role == "worker":
+        rows = WorkerAvailability.query.filter_by(worker_id=me.id, available=True).all()
+        available_dates = {r.day for r in rows if r.day}
     jobs = Job.query.filter(Job.status.in_(["Open", "Assigned", "Ongoing"])).all()
     result = []
     for job in jobs:
@@ -37,6 +43,10 @@ def list_jobs():
         if min_wage is not None and float(job.wage or 0) < min_wage:
             continue
         if max_wage is not None and float(job.wage or 0) > max_wage:
+            continue
+        if date_filter and (job.job_date or "") != date_filter:
+            continue
+        if available_dates is not None and (job.job_date or "") not in available_dates:
             continue
         result.append(item)
     if sort == "wage":

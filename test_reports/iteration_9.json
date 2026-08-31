@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 9 - Availability-In-Search enhancement (date + available_only filters) tested end-to-end. All 10 backend pytest cases pass and all frontend acceptance criteria verified for worker (qa.worker) and employer (qa.employer).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Jobs page - Clear filters after empty result",
+        "issue": "clearFilters() calls setTimeout(load, 0) with a stale closure of load() (which still reads pre-reset q/category/sort/date/availableOnly state), then useEffect on [availableOnly,date] fires a second load() with the reset state. If the first (stale) response resolves AFTER the second, it overwrites jobs with the empty result. Reproduced when clearing filters from a date+availableOnly-produced empty state: after ~2s cards=0 instead of expected ~16. Remove the setTimeout(load,0) call - the useEffect already handles refetch after state change (or gate load-on-mount).",
+        "affected_selectors": ["[data-testid='jobs-clear-filters']", "[data-testid='jobs-list']"],
+        "priority": "LOW"
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_jobs_date_available_filter.py",
+    "/app/test_reports/pytest/iter9_jobs_filter.xml"
+  ],
+  "verified_scenarios": [
+    "GET /api/jobs?date=2026-09-05 returns only jobs with job_date==2026-09-05",
+    "GET /api/jobs?date=1999-01-01 returns []",
+    "GET /api/jobs?available_only=true with worker JWT: includes Sept 5 & Sept 10 job cards (job-card-29, 31), excludes busy Sept 8 (job-card-30) and unset-date jobs; result reduces 16 -> 2",
+    "available_only=true is no-op for anonymous (16 == 16) and for employer JWT",
+    "Combined date+q+available_only intersects correctly",
+    "Regression: q, category, min_wage, max_wage, sort=wage all still work",
+    "Frontend worker sees data-testid='only-available-toggle' and 'jobs-date-input'; toggle auto-refetches",
+    "Frontend employer does NOT see only-available-toggle (count=0) but sees jobs-date-input",
+    "Empty state shows availability-specific message 'No jobs on days you've marked available.' when toggle=ON and date=busy day",
+    "'Clear filters' button appears when any filter is active and disappears after click; checkbox unchecked, date cleared"
+  ],
+  "action_items": [
+    "(LOW) Fix clearFilters race in /app/frontend/src/pages/Jobs.jsx: drop `setTimeout(load, 0)` - rely on the useEffect([availableOnly,date]) to refetch, and add q/category/sort to that deps array if desired. Otherwise stale in-flight response can overwrite the reset result and leave the list empty."
+  ],
+  "critical_code_review_comments": [
+    "routes/jobs.py list_jobs fetches all Open/Assigned/Ongoing jobs then filters in Python. Fine at current volume but should move filters into SQL (Job.query.filter(...)) once dataset grows.",
+    "Available-dates set uses `WorkerAvailability.day` string equality with Job.job_date - both must be same 'YYYY-MM-DD' format; job_date column is a plain string, so no timezone drift, good.",
+    "Jobs.jsx has separate useEffect for [availableOnly,date] but not for q/category/sort - that is intentional (search button); doc it in a comment."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "100% acceptance criteria (1 minor race noted)"},
+  "test_credentials": "Worker qa.worker@example.com / LabourLinkQA!2026; Employer qa.employer@example.com / LabourLinkQA!2026 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None - used existing seed jobs 29 (Painting Sept 5), 30 (Cleaning Sept 8), 31 (Carpentry Sept 10) and worker availability rows.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 9 feature (date + available_only on /api/jobs and /jobs UI) is fully working. Only outstanding minor is the clearFilters race condition in Jobs.jsx. Backend regression file test_jobs_date_available_filter.py should be re-run in future iterations."
+}
