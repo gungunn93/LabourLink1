@@ -132,15 +132,25 @@ def create_job():
     if profile:
         profile.jobs_posted = (profile.jobs_posted or 0) + 1
     db.session.commit()
-    _notify_nearest_workers(job, radius_km=25, limit=10)
-    return ok(job_json(job), "Job posted")
+    raw_radius = data.get("notify_radius_km")
+    if raw_radius in (None, ""):
+        radius = 25.0
+    else:
+        try:
+            radius = float(raw_radius)
+        except (TypeError, ValueError):
+            radius = 25.0
+    radius = max(1.0, min(radius, 100.0))
+    notified = _notify_nearest_workers(job, radius_km=radius, limit=10)
+    return ok({**job_json(job), "notified_workers": notified, "notify_radius_km": radius}, "Job posted")
 
 
 def _notify_nearest_workers(job, radius_km=25, limit=10):
     """Notify workers close to the job's location. Skips workers marked Busy
-    on the job's date (if job_date + availability rows exist)."""
+    on the job's date (if job_date + availability rows exist).
+    Returns the number of workers notified."""
     if job.latitude is None or job.longitude is None:
-        return
+        return 0
     candidates = (
         db.session.query(WorkerProfile, User)
         .join(User, WorkerProfile.user_id == User.id)
@@ -161,6 +171,7 @@ def _notify_nearest_workers(job, radius_km=25, limit=10):
             continue
         scored.append((dist, wu.id))
     scored.sort(key=lambda x: x[0])
+    count = 0
     for dist, worker_id in scored[:limit]:
         km = round(dist, 1)
         notify(
@@ -169,8 +180,10 @@ def _notify_nearest_workers(job, radius_km=25, limit=10):
             f"{job.title} · ₹{int(job.wage)} · {km} km away in {job.location or 'nearby'}",
             "job",
         )
+        count += 1
     if scored:
         db.session.commit()
+    return count
 
 
 @jobs_bp.put("/jobs/<int:jid>")

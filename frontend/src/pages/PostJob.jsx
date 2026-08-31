@@ -13,6 +13,7 @@ export default function PostJob() {
     title: "", description: "", category: "Painting", location: "", wage: "",
     payment_type: "daily", required_workers: 1, job_date: "", deadline: "",
     required_skills: "", duration: "", is_negotiable: true, image: "",
+    notify_radius_km: 25,
   });
   const [err, setErr] = useState("");
   const up = (e) => setF({ ...f, [e.target.name]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
@@ -41,8 +42,19 @@ export default function PostJob() {
   const save = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/jobs", { ...f, wage: Number(f.wage), required_workers: Number(f.required_workers) });
-      toast.success("Job posted");
+      const r = await api.post("/jobs", {
+        ...f,
+        wage: Number(f.wage),
+        required_workers: Number(f.required_workers),
+        notify_radius_km: Number(f.notify_radius_km) || 25,
+      });
+      const notified = r?.data?.data?.notified_workers ?? 0;
+      const radius = r?.data?.data?.notify_radius_km ?? f.notify_radius_km;
+      toast.success(
+        notified > 0
+          ? `Job posted · notified ${notified} worker${notified === 1 ? "" : "s"} within ${radius} km`
+          : "Job posted"
+      );
       nav("/employer/dashboard");
     } catch (error) {
       setErr(messageOf(error, "Unable to post job"));
@@ -66,6 +78,19 @@ export default function PostJob() {
           <label className="field"><span>Deadline</span><input name="deadline" type="date" onChange={up} /></label>
           <label className="field"><span>Required skills</span><input name="required_skills" onChange={up} /></label>
           <label className="field"><span>Duration</span><input name="duration" onChange={up} /></label>
+          <label className="field">
+            <span>Notify workers within (km)</span>
+            <input
+              name="notify_radius_km"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              value={f.notify_radius_km}
+              onChange={up}
+              data-testid="notify-radius-input"
+            />
+          </label>
         </div>
         <label className="field"><span>Description</span><textarea name="description" onChange={up} rows={5} /></label>
         <label className="field"><span>Job image</span><input type="file" accept="image/*" onChange={upload} /></label>

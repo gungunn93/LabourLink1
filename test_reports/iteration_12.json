@@ -1,0 +1,45 @@
+{
+  "summary": "Tested the notify_radius_km delta on POST /api/jobs and the PostJob form. 9/10 backend tests pass; 1 clamping edge case fails (radius=0 not clamped to 1). Frontend input attributes, payload, and toast wiring all correct.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/jobs",
+        "issue": "notify_radius_km=0 is NOT clamped to 1. It falls back to the default 25 because the code uses `float(data.get('notify_radius_km', 25) or 25)` — the `or 25` treats 0 as falsy. Requirement says radius=0 must clamp to minimum 1. Fix: replace with explicit `val = data.get('notify_radius_km'); radius = 25 if val in (None, '') else float(val)` before clamping. Response for radius=0 returned notify_radius_km=25 instead of 1.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "POST /api/jobs",
+        "issue": "When a job is posted without latitude/longitude, _notify_nearest_workers returns None (implicit) instead of 0, so the response contains `notified_workers: null` rather than `notified_workers: 0`. The spec calls for a count field; a null count is a shape inconsistency. Fix: change the early `return` inside _notify_nearest_workers to `return 0`."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_notify_radius.py",
+    "/app/test_reports/pytest/notify_radius.xml"
+  ],
+  "action_items": [
+    "Fix radius=0 clamping in /app/backend/routes/jobs.py create_job (do not use `or 25` fallback; distinguish None/invalid vs numeric 0).",
+    "Make _notify_nearest_workers return 0 (not None) when job has no lat/lng, so `notified_workers` is always an int in the response."
+  ],
+  "critical_code_review_comments": [
+    "jobs.py create_job: `float(data.get('notify_radius_km', 25) or 25)` conflates 0 with missing values — bug for 0.",
+    "_notify_nearest_workers has inconsistent return type (None vs int)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_notify_radius.py (new)"
+  ],
+  "success_rate": {"backend": "90% (9/10)", "frontend": "100%"},
+  "test_credentials": "qa.employer@example.com / LabourLinkQA!2026",
+  "seed_data_creation": "Registered several TEST_worker_* accounts (near/mid/far around MG Road) during pytest runs. Existing pattern from iteration 11.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Only the radius=0 clamp bug and the null notified_workers when lat/lng missing remain. Frontend UI verified: notify-radius-input default=25, min=1, max=100, type=number; payload correctly carries notify_radius_km; toast is 'Job posted' when notified=0/null and 'Job posted · notified N worker(s) within X km' otherwise (code path confirmed, and API returns radius echoed as float e.g. 50.0 — non-issue).",
+  "rca of the issue": "Root cause for radius=0 bug: Python truthy-falsy fallback `data.get('notify_radius_km', 25) or 25` — the second `or 25` was intended to cover None but also captures the literal 0. Reproduce: POST /api/jobs with body containing notify_radius_km=0 → response.data.notify_radius_km == 25.0 (expected 1). Mitigation: explicit None-check before float() and then clamp."
+}
