@@ -4,7 +4,6 @@ from flask import Flask, jsonify, send_from_directory
 from config import Config
 from extensions import db, jwt, cors, socketio
 from schema_sync import sync_schema
-from seed import seed_demo_data
 from models import User, JobCategory
 
 
@@ -17,7 +16,7 @@ def create_app():
     jwt.init_app(app)
     origins = app.config.get("FRONTEND_ORIGIN") or "*"
     if app.config.get("APP_ENV") == "development":
-        origins = ["http://localhost:5173", "http://127.0.0.1:5173", origins]
+        origins = ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173", "http://127.0.0.1:5173", origins]
     cors.init_app(
         app,
         resources={r"/api/*": {"origins": origins}, r"/socket.io/*": {"origins": origins}},
@@ -70,15 +69,13 @@ def create_app():
                 "service": "LabourLink",
                 "status": "running",
                 "env": app.config.get("APP_ENV"),
-                "otp_provider": app.config.get("OTP_PROVIDER"),
                 "payment_gateway": app.config.get("PAYMENT_GATEWAY"),
                 "free_services": [
                     "Leaflet/OpenStreetMap",
                     "Browser Geolocation",
                     "Socket.IO",
                     "Local uploads",
-                    "Dev OTP inbox or Twilio/MSG91",
-                    "Razorpay test mode or sandbox checkout",
+                    "Razorpay checkout",
                 ],
             },
         )
@@ -130,20 +127,7 @@ def initialize_database(app):
         for name in defaults:
             if not JobCategory.query.filter_by(name=name).first():
                 db.session.add(JobCategory(name=name))
-        admin = User.query.filter_by(email="admin@labourlink.local").first()
-        if not admin:
-            admin = User(
-                name="LabourLink Admin",
-                email="admin@labourlink.local",
-                role="admin",
-                phone="9999999999",
-                otp_verified=True,
-                phone_verified=True,
-            )
-            admin.set_password("Admin@123")
-            db.session.add(admin)
         db.session.commit()
-        seed_demo_data()
 
 
 app = create_app()
@@ -151,4 +135,4 @@ app = create_app()
 
 if __name__ == "__main__":
     initialize_database(app)
-    socketio.run(app, host="127.0.0.1", port=5000, debug=True, allow_unsafe_werkzeug=True)
+    socketio.run(app, host="0.0.0.0", port=8001, debug=False, allow_unsafe_werkzeug=True)

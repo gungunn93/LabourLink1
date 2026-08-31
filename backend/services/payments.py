@@ -13,10 +13,10 @@ def calculate(amount):
 def gateway_mode():
     key = current_app.config.get("RAZORPAY_KEY_ID")
     secret = current_app.config.get("RAZORPAY_KEY_SECRET")
-    configured = (current_app.config.get("PAYMENT_GATEWAY") or "sandbox").lower()
+    configured = (current_app.config.get("PAYMENT_GATEWAY") or "razorpay").lower()
     if configured == "razorpay" and key and secret:
         return "razorpay"
-    return "sandbox"
+    return "unconfigured"
 
 
 def create_razorpay_order(total, reference):

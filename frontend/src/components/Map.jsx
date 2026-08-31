@@ -9,15 +9,15 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
 
-export default function MapView({ lat = 21.1458, lng = 79.0882, items = [], worker, height = 280 }) {
-  const center = worker?.latitude ? [worker.latitude, worker.longitude] : [lat, lng];
+export default function MapView({ lat, lng, items = [], worker, height = 280 }) {
+  const center = worker?.latitude != null ? [worker.latitude, worker.longitude] : [lat, lng];
   return (
     <div className="map-wrap" style={{ height }}>
       <MapContainer center={center} zoom={13} style={{ height: "100%", width: "100%" }}>
         <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        <Marker position={[lat, lng]}>
+        {lat != null && lng != null && <Marker position={[lat, lng]}>
           <Popup>Job location</Popup>
-        </Marker>
+        </Marker>}
         {worker?.latitude && (
           <>
             <Marker position={[worker.latitude, worker.longitude]}>

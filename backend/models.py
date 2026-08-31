@@ -12,12 +12,6 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, index=True)
     is_active = db.Column(db.Boolean, default=True)
-    otp = db.Column(db.String(255))
-    otp_verified = db.Column(db.Boolean, default=False)
-    phone_verified = db.Column(db.Boolean, default=False)
-    otp_expires_at = db.Column(db.DateTime)
-    otp_last_sent_at = db.Column(db.DateTime)
-    otp_attempts = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -179,7 +173,7 @@ class Payment(db.Model):
     total_amount = db.Column(db.Float)
     status = db.Column(db.String(30), default="Initiated", index=True)
     reference_id = db.Column(db.String(100), unique=True)
-    gateway = db.Column(db.String(40), default="sandbox")
+    gateway = db.Column(db.String(40), default="razorpay")
     gateway_order_id = db.Column(db.String(120))
     gateway_payment_id = db.Column(db.String(120))
     failure_reason = db.Column(db.Text)
@@ -251,17 +245,6 @@ class ExtraWorkRequest(db.Model):
     status = db.Column(db.String(30), default="Pending", index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-class OtpInbox(db.Model):
-    """Development-only delivery log. Never used as a production SMS channel."""
-    id = db.Column(db.Integer, primary_key=True)
-    phone = db.Column(db.String(30), index=True)
-    email = db.Column(db.String(160), index=True)
-    purpose = db.Column(db.String(40))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    consumed = db.Column(db.Boolean, default=False)
-    preview = db.Column(db.String(10))
 
 
 class Report(db.Model):

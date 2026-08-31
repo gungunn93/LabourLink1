@@ -21,7 +21,8 @@ import Payments from "./pages/Payments";
 import Notifications from "./pages/Notifications";
 import AdminDashboard from "./pages/AdminDashboard";
 import TrackJob from "./pages/TrackJob";
-import OtpInbox from "./pages/OtpInbox";
+import PublicProfile from "./pages/PublicProfile";
+import Footer from "./components/Footer";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -37,7 +38,6 @@ export default function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/jobs/:id" element={<JobDetails />} />
-              <Route path="/dev/otp-inbox" element={<OtpInbox />} />
               <Route path="/worker/dashboard" element={<ProtectedRoute role="worker"><WorkerDashboard /></ProtectedRoute>} />
               <Route path="/employer/dashboard" element={<ProtectedRoute role="employer"><EmployerDashboard /></ProtectedRoute>} />
               <Route path="/employer/jobs/new" element={<ProtectedRoute role="employer"><PostJob /></ProtectedRoute>} />
@@ -48,9 +48,12 @@ export default function App() {
               <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/jobs/:id/track" element={<ProtectedRoute><TrackJob /></ProtectedRoute>} />
+              <Route path="/workers/:id" element={<PublicProfile role="worker" />} />
+              <Route path="/employers/:id" element={<PublicProfile role="employer" />} />
               <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <Footer />
           </BrowserRouter>
         </SocketProvider>
       </ToastProvider>

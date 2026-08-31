@@ -4,12 +4,7 @@ from extensions import db
 
 
 NEW_COLUMNS = {
-    "user": {
-        "phone_verified": "BOOLEAN DEFAULT FALSE",
-        "otp_expires_at": "TIMESTAMP",
-        "otp_last_sent_at": "TIMESTAMP",
-        "otp_attempts": "INTEGER DEFAULT 0",
-    },
+    "user": {},
     "job": {
         "image": "VARCHAR(300)",
         "agreed_wage": "FLOAT",
@@ -38,7 +33,6 @@ NEW_COLUMNS = {
 
 def sync_schema():
     inspector = inspect(db.engine)
-    dialect = db.engine.dialect.name
     tables = inspector.get_table_names()
     for table, columns in NEW_COLUMNS.items():
         if table not in tables:
@@ -48,11 +42,5 @@ def sync_schema():
             if name in existing:
                 continue
             db.session.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
-    if "user" in tables:
-        otp_col = next((c for c in inspector.get_columns("user") if c["name"] == "otp"), None)
-        if otp_col is not None:
-            length = getattr(otp_col.get("type"), "length", None)
-            if length and length < 255 and dialect == "postgresql":
-                db.session.execute(text('ALTER TABLE "user" ALTER COLUMN otp TYPE VARCHAR(255)'))
     db.session.commit()
     current_app.logger.info("Schema sync complete")

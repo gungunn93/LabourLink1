@@ -19,7 +19,15 @@ export default function Payments() {
     .then(([a, b, c]) => { setItems(a.data.data || []); setCfg(b.data.data || {}); setApps(c.data.data || []); })
     .catch((e) => setErr(messageOf(e)))
     .finally(() => setLoading(false));
-  useEffect(load, []);
+  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (cfg.mode !== "razorpay" || document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) return;
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    document.body.appendChild(script);
+    return () => script.remove();
+  }, [cfg.mode]);
 
   const start = async (e) => {
     e.preventDefault();
@@ -32,10 +40,18 @@ export default function Payments() {
   };
   const confirm = async () => {
     try {
-      await api.post("/payments/confirm", { payment_id: pending.id, password: form.password });
-      toast.success("Payment successful");
-      setPending(null);
-      load();
+      if (!window.Razorpay || !cfg.key_id) throw new Error("Razorpay Checkout is unavailable. Configure the server keys first.");
+      const checkout = new window.Razorpay({
+        key: cfg.key_id, amount: pending.razorpay_amount, currency: cfg.currency, name: "LabourLink",
+        description: `Payment for job #${pending.job_id}`, order_id: pending.order_id,
+        handler: async (response) => {
+          await api.post("/payments/confirm", { payment_id: pending.id, ...response });
+          toast.success("Payment successful"); setPending(null); load();
+        },
+        modal: { ondismiss: () => setErr("Razorpay checkout was closed before payment was completed.") },
+      });
+      checkout.open();
+      return;
     } catch (error) { setErr(messageOf(error)); }
   };
   const fail = async () => { await api.post("/payments/fail", { payment_id: pending.id, reason: "Employer reported failure" }); setPending(null); load(); };
@@ -46,12 +62,12 @@ export default function Payments() {
   return (
     <div className="page">
       <h1>{user?.role === "worker" ? "Earnings" : "Payments"}</h1>
-      <p>Gateway: <b>{cfg.mode}</b>{cfg.mode === "sandbox" ? " — password confirmation, database-backed sandbox (not a live bank transfer)." : " — Razorpay test/live depending on your keys."}</p>
+      <p data-testid="payment-gateway-status">Gateway: <b>{cfg.mode}</b> — secure Razorpay checkout and server-side signature verification.</p>
       <ErrorBox text={err} />
       {user?.role === "employer" && (
         <form className="card form-card" onSubmit={start}>
           <h3>Start a payment</h3>
-          <select value={form.job_id + ":" + form.worker_id} onChange={(e) => {
+          <select data-testid="payment-job-select" value={form.job_id + ":" + form.worker_id} onChange={(e) => {
             const [job_id, worker_id] = e.target.value.split(":");
             const a = payableApps.find((x) => String(x.job.id) === job_id && String(x.worker.id) === worker_id);
             const amount = (a?.agreed_wage || a?.job?.wage || 0) + (a?.job?.extra_amount || 0);
@@ -62,19 +78,17 @@ export default function Payments() {
               <option key={a.id} value={a.job.id + ":" + a.worker.id}>{a.job.title} · {a.worker.name} · ₹{(a.agreed_wage || a.job.wage) + (a.job.extra_amount || 0)}</option>
             ))}
           </select>
-          <input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Amount" required />
-          <button className="btn primary">Initiate payment</button>
+          <input data-testid="payment-amount-input" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Amount" required />
+          <button data-testid="payment-initiate-button" className="btn primary">Initiate payment</button>
         </form>
       )}
       {pending && (
         <div className="card form-card">
           <h3>Confirm payment {pending.reference_id}</h3>
           <p>Amount ₹{pending.amount} + fee ₹{pending.fee} = ₹{pending.total}</p>
-          {cfg.mode === "sandbox" && <input type="password" placeholder="Re-enter password to confirm" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
           <div className="actions">
-            <button className="btn primary" onClick={confirm}>Confirm success</button>
-            <button className="btn danger" onClick={fail}>Mark failed</button>
-            <button className="btn ghost" onClick={cancel}>Cancel</button>
+          <button data-testid="razorpay-checkout-button" className="btn primary" onClick={confirm}>Open Razorpay Checkout</button>
+            <button data-testid="payment-cancel-button" className="btn ghost" onClick={cancel}>Cancel</button>
           </div>
         </div>
       )}

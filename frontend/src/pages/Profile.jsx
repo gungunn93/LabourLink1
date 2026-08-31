@@ -47,7 +47,11 @@ export default function Profile() {
       <div className="card form-card">
         <h1>My profile</h1>
         <ErrorBox text={err} />
-        <p>{d?.user?.email} · {d?.user?.phone} · {d?.user?.otp_verified || d?.user?.phone ? "mobile on file" : ""}</p>
+        <p data-testid="profile-contact">{d?.user?.email}{d?.user?.phone ? ` · ${d.user.phone}` : ""}</p>
+        <div className="profile-reviews" data-testid="profile-reviews">
+          <h3>Reviews · {d?.profile?.rating || 0}/5</h3>
+          {(d?.reviews || []).length ? d.reviews.map((review) => <p key={`${review.date}-${review.reviewer}`}><b>{review.reviewer}</b> · {review.rating}/5 — {review.comment || "No comment"}</p>) : <p className="muted">No reviews yet.</p>}
+        </div>
         <div className="form-grid">
           <label className="field"><span>Name</span><input value={f.name || ""} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label className="field"><span>Location</span><input value={f.location || ""} onChange={(e) => setF({ ...f, location: e.target.value })} /></label>

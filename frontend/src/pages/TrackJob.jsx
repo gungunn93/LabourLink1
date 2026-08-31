@@ -57,19 +57,19 @@ export default function TrackJob() {
   useEffect(() => () => clearInterval(timer.current), []);
 
   if (!loc && !err) return <div className="page"><Loading /></div>;
-  const lat = loc?.job_latitude || loc?.latitude || 21.1458;
-  const lng = loc?.job_longitude || loc?.longitude || 79.0882;
+  const lat = loc?.job_latitude ?? loc?.latitude;
+  const lng = loc?.job_longitude ?? loc?.longitude;
   return (
     <div className="page">
       <h1>Live job location</h1>
       <p>Location is available only for assigned jobs, and only while the worker chooses to share it.</p>
       <ErrorBox text={err} />
       <div className="card">
-        <MapView lat={lat} lng={lng} worker={loc?.latitude ? loc : null} height={360} />
-        <p>{loc?.is_active ? "Sharing is active" : "Worker is not sharing right now"} {loc?.updated_at && `· updated ${loc.updated_at}`}</p>
+        {lat != null && lng != null ? <MapView lat={lat} lng={lng} worker={loc?.latitude != null ? loc : null} height={360} /> : <div className="info" data-testid="location-not-available">No map coordinates are available for this assigned job yet.</div>}
+        <p data-testid="location-sharing-status">{loc?.is_active ? "Sharing is active" : "Worker is not sharing right now"} {loc?.updated_at && `· updated ${loc.updated_at}`}</p>
         {user?.role === "worker" && (
           <div className="actions">
-            {!sharing ? <button className="btn primary" onClick={start}>Start sharing</button> : <button className="btn danger" onClick={stop}>Stop sharing</button>}
+            {!sharing ? <button data-testid="location-start-button" className="btn primary" onClick={start}>Start sharing</button> : <button data-testid="location-stop-button" className="btn danger" onClick={stop}>Stop sharing</button>}
           </div>
         )}
       </div>

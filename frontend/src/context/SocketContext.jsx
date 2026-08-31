@@ -14,8 +14,8 @@ export function SocketProvider({ children }) {
       setSocket(null);
       return;
     }
-    const origin = import.meta.env.VITE_SOCKET_URL || window.location.origin;
-    const s = io(origin, { auth: { token }, transports: ["websocket", "polling"] });
+    const origin = import.meta.env.VITE_SOCKET_URL || import.meta.env.REACT_APP_BACKEND_URL || window.location.origin;
+    const s = io(origin, { auth: { token }, transports: ["polling"] });
     setSocket(s);
     return () => s.disconnect();
   }, [token]);

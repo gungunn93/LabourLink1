@@ -18,11 +18,6 @@ export default function Login() {
       const user = await login(f.email, f.password);
       nav(user.role === "worker" ? "/worker/dashboard" : user.role === "employer" ? "/employer/dashboard" : "/admin/dashboard");
     } catch (error) {
-      const extra = error.response?.data?.error;
-      if (extra?.needs_otp) {
-        setErr("Verify OTP first. Check the OTP inbox in development mode.");
-        return;
-      }
       setErr(messageOf(error, "Login failed"));
     } finally {
       setLoading(false);
@@ -34,12 +29,11 @@ export default function Login() {
       <form className="card auth-card" onSubmit={submit}>
         <p className="eyebrow">WELCOME BACK</p>
         <h1>Sign in to LabourLink</h1>
-        {err && <div className="error">{err}</div>}
-        <label className="field"><span>Email</span><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
-        <label className="field"><span>Password</span><input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
-        <button className="btn primary" disabled={loading}>{loading ? "Signing in..." : "Login"}</button>
+        {err && <div className="error" data-testid="login-error">{err}</div>}
+        <label className="field"><span>Email or mobile number</span><input data-testid="login-identifier-input" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
+        <label className="field"><span>Password</span><input data-testid="login-password-input" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
+        <button data-testid="login-submit-button" className="btn primary" disabled={loading}>{loading ? "Signing in..." : "Login"}</button>
         <p>New here? <Link to="/register">Create an account</Link></p>
-        <p className="muted">Demo: worker@labourlink.local / Worker@123</p>
       </form>
     </div>
   );

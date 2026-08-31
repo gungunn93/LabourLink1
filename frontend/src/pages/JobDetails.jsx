@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { Badge, ErrorBox, Loading } from "../components/States";
 import MapView from "../components/Map";
+import ProfileModal from "../components/ProfileModal";
 
 export default function JobDetails() {
   const { id } = useParams();
@@ -16,9 +17,10 @@ export default function JobDetails() {
   const [extra, setExtra] = useState({ amount: "", reason: "" });
   const [review, setReview] = useState({ rating: 5, comment: "" });
   const [workerId, setWorkerId] = useState(null);
+  const [modal, setModal] = useState({ open: false, role: "employer", userId: null });
 
   const load = () => api.get("/jobs/" + id).then((r) => setD(r.data.data)).catch((e) => setErr(messageOf(e, "Job not found")));
-  useEffect(load, [id]);
+  useEffect(() => { load(); }, [id]);
   useEffect(() => {
     if (user?.role !== "employer") return;
     api.get("/applications").then((r) => {
@@ -66,6 +68,9 @@ export default function JobDetails() {
           <p>{j.description}</p>
           <p>{j.category} · {j.location} · {j.required_skills || "No specific skills"}</p>
           <p>Deadline {j.deadline || "Flexible"} · Duration {j.duration || "Not specified"}</p>
+          {d.employer?.id && (
+            <p>Posted by <button className="link-btn" data-testid="view-employer-profile" onClick={() => setModal({ open: true, role: "employer", userId: d.employer.id })}>{d.employer.name || "Employer"}</button></p>
+          )}
         </div>
         <div>
           <div className="price">₹{j.payable_amount || j.wage}</div>
@@ -98,6 +103,7 @@ export default function JobDetails() {
           <button className="btn primary" onClick={rate}>Submit review</button>
         </div>
       )}
+      <ProfileModal open={modal.open} role={modal.role} userId={modal.userId} onClose={() => setModal({ ...modal, open: false })} />
     </div>
   );
 }

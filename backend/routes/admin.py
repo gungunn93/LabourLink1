@@ -28,7 +28,6 @@ def dashboard():
             "revenue": sum(float(p.amount or 0) for p in paid),
             "platform_fees": sum(float(p.platform_fee or 0) for p in paid),
             "open_reports": Report.query.filter_by(status="Open").count(),
-            "unverified_users": User.query.filter_by(otp_verified=False).filter(User.role != "admin").count(),
         }
     )
 
@@ -44,11 +43,7 @@ def users():
     return ok(
         [
             user_json(user)
-            | {
-                "otp_verified": user.otp_verified,
-                "phone_verified": user.phone_verified,
-                "created_at": safe_iso(user.created_at),
-            }
+                | {"created_at": safe_iso(user.created_at)}
             for user in users
         ]
     )

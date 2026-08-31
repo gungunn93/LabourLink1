@@ -4,11 +4,13 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    port: 3000,
+    host: true,
+    allowedHosts: true,
     proxy: {
-      "/api": "http://127.0.0.1:5000",
-      "/uploads": "http://127.0.0.1:5000",
-      "/socket.io": { target: "http://127.0.0.1:5000", ws: true },
+      "/api": "http://127.0.0.1:8001",
+      "/uploads": "http://127.0.0.1:8001",
+      "/socket.io": { target: "http://127.0.0.1:8001", ws: true },
     },
   },
 });

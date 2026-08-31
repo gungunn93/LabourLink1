@@ -14,7 +14,7 @@ export default function EmployerDashboard() {
     .then(([a, b, c]) => { setJobs(a.data.data || []); setApps(b.data.data || []); setExtras(c.data.data || []); })
     .catch((e) => setErr(messageOf(e)))
     .finally(() => setLoading(false));
-  useEffect(load, []);
+  useEffect(() => { load(); }, []);
 
   const extraStatus = async (id, status) => {
     try { await api.put(`/extra-requests/${id}/status`, { status }); load(); } catch (e) { setErr(messageOf(e)); }

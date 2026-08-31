@@ -9,7 +9,7 @@ export default function Notifications() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
   const load = () => api.get("/notifications").then((r) => setItems(r.data.data || [])).catch((e) => setErr(messageOf(e))).finally(() => setLoading(false));
-  useEffect(load, []);
+  useEffect(() => { load(); }, []);
   useEffect(() => {
     if (!socket) return;
     const handler = (n) => setItems((list) => [n, ...list]);

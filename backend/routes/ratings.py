@@ -24,13 +24,18 @@ def create_rating():
     user = current_user()
     if user.id == int(data["reviewee_id"]):
         return err("You cannot rate yourself")
-    related = Application.query.filter_by(job_id=job.id).filter(
-        (Application.worker_id == user.id) | (Application.worker_id == data["reviewee_id"])
-    ).first()
+    related_worker_id = data["reviewee_id"] if user.role == "employer" else user.id
+    related = Application.query.filter_by(job_id=job.id, worker_id=related_worker_id).first()
+    if not related or related.status != "Completed":
+        return err("Reviews are available only after the job is completed", 403)
     if user.role == "employer" and job.employer_id != user.id:
         return err("Forbidden", 403)
     if user.role == "worker" and (not related or related.worker_id != user.id):
         return err("Forbidden", 403)
+    if user.role == "employer" and int(data["reviewee_id"]) != related.worker_id:
+        return err("You can only review the assigned worker", 403)
+    if user.role == "worker" and int(data["reviewee_id"]) != job.employer_id:
+        return err("You can only review the employer", 403)
     try:
         rating_value = max(1, min(5, int(data["rating"])))
     except (TypeError, ValueError):

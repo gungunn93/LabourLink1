@@ -21,8 +21,6 @@ def user_json(user, extra=None):
         "phone": user.phone,
         "role": user.role,
         "active": user.is_active,
-        "otp_verified": bool(user.otp_verified),
-        "phone_verified": bool(getattr(user, "phone_verified", False)),
     }
     if extra:
         data.update(extra)

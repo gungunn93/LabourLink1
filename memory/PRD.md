@@ -1,0 +1,44 @@
+# LabourLink Final Update
+
+## Original problem statement
+Make the existing LabourLink application fully functional for real multi-user use: password authentication without OTP/demo accounts, Socket.IO browser-geolocation tracking with Leaflet/OpenStreetMap, real Razorpay payments, completed-job reviews and ratings, a professional footer, preservation of marketplace features, and end-to-end testing. Phase 2 (Jan 2026) added public profile pages with rating breakdown, a shared profile modal, isolated QA users, and regression coverage for the marketplace flow.
+
+## Architecture decisions
+- Preserved the existing Flask + Flask-SocketIO + SQLAlchemy backend and React/Vite frontend.
+- Kept realtime communication in Socket.IO job/conversation rooms; room membership is bound to the authenticated socket session.
+- Razorpay order creation and signature verification remain backend-only; only the public key reaches the browser.
+- Browser geolocation is the sole source of worker coordinates; no map fallback coordinates are used.
+- Public profile endpoints are unauthenticated read-only reads (no PII beyond name/skills/reviews).
+
+## Implemented
+### Phase 1
+- Removed OTP routes, screens, services, inbox, demo account creation, demo login copy, and OTP-dependent login checks.
+- Registration creates a hashed-password account and JWT session immediately; login accepts email or phone identifier.
+- Razorpay-only payment behavior with server-side order + signature verification, wallet credit and duplicate protection.
+- Hardened location rooms and review counterpart/completion/duplicate validation.
+- Responsive professional footer.
+- Fixed supervisor + Vite proxy so app runs on backend 8001, frontend 3000.
+
+### Phase 2 (Jan 2026)
+- New backend endpoints: `GET /api/workers/<id>/public` and `GET /api/employers/<id>/public` returning user info, profile data, rating breakdown `{average, count, breakdown[5..1]}`, and review list.
+- New frontend routes `/workers/:id` and `/employers/:id` (public, no auth required).
+- New `ProfileView`, `ProfileModal`, and `PublicProfile` components with rating histogram + review list.
+- Profile modal triggers on Applications (worker names for employer, employer link for worker) and JobDetails ("Posted by …").
+- Vite `allowedHosts: true` so preview host works.
+- Pinned `setuptools<81` in requirements so razorpay 1.4.2's `pkg_resources` import keeps working after rebuild.
+- Testing agent iteration 6 verified 100% backend (15/15) and frontend (7/7) coverage across marketplace + new profile flows.
+
+## Prioritized backlog
+- P1: Razorpay webhook reconciliation for delayed settlement events (deferred per user request).
+- P2: 404-specific UX on PublicProfile for bad IDs.
+- P2: Extract shared `_rating_breakdown` helper to a util module.
+- P2: Sweep remaining pages for legacy patterns.
+
+## Next tasks
+- Exercise a complete assigned-job lifecycle with two browser sessions and Razorpay test checkout.
+- Optional: enable Razorpay webhook once the dashboard secret is available.
+
+## Test credentials
+- Worker: qa.worker@example.com / LabourLinkQA!2026 (id=6)
+- Employer: qa.employer@example.com / LabourLinkQA!2026 (id=11)
+- Public URLs: /workers/6, /employers/11

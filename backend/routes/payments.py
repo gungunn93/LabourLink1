@@ -53,6 +53,8 @@ def _credit_worker(payment):
 @jwt_required()
 def config():
     mode = gateway_mode()
+    if mode != "razorpay":
+        return err("Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET on the server.", 503)
     from flask import current_app
 
     return ok(
@@ -162,9 +164,7 @@ def confirm_payment():
             notify(payment.employer_id, "Payment failed", "Razorpay signature check failed", "payment")
             return err("Payment verification failed", 400)
     else:
-        password = data.get("password")
-        if not password or not user.check_password(password):
-            return err("Re-enter your password to confirm this sandbox payment", 401)
+        return err("Unsupported payment gateway", 503)
 
     payment.status = "Paid"
     _credit_worker(payment)

@@ -4,6 +4,7 @@ import api, { messageOf } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { Badge, Empty, ErrorBox, Loading } from "../components/States";
 import { useToast } from "../context/ToastContext";
+import ProfileModal from "../components/ProfileModal";
 
 export default function Applications() {
   const { user } = useAuth();
@@ -12,8 +13,9 @@ export default function Applications() {
   const [items, setItems] = useState([]);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState({ open: false, role: "worker", userId: null });
   const load = () => api.get("/applications").then((r) => setItems(r.data.data || [])).catch((e) => setErr(messageOf(e))).finally(() => setLoading(false));
-  useEffect(load, []);
+  useEffect(() => { load(); }, []);
 
   const update = async (id, status) => {
     try { await api.put("/applications/" + id + "/status", { status }); toast.success("Updated"); load(); }
@@ -25,6 +27,8 @@ export default function Applications() {
       nav("/messages");
     } catch (e) { setErr(messageOf(e)); }
   };
+  const openWorker = (id) => setModal({ open: true, role: "worker", userId: id });
+  const openEmployer = (id) => setModal({ open: true, role: "employer", userId: id });
 
   if (loading) return <div className="page"><Loading /></div>;
   return (
@@ -36,7 +40,12 @@ export default function Applications() {
           <div className="card" key={a.id}>
             <Badge>{a.status}</Badge>
             <h3>{a.job?.title}</h3>
-            {a.worker && <p>Worker: {a.worker.name} · {a.worker.phone}</p>}
+            {a.worker && (
+              <p>Worker: <button className="link-btn" data-testid={`worker-name-${a.worker.id}`} onClick={() => openWorker(a.worker.id)}>{a.worker.name}</button> · {a.worker.phone}</p>
+            )}
+            {user?.role === "worker" && a.job?.employer_id && (
+              <p>Employer: <button className="link-btn" data-testid={`employer-name-${a.job.employer_id}`} onClick={() => openEmployer(a.job.employer_id)}>View employer</button></p>
+            )}
             <p>Agreed wage: ₹{a.agreed_wage || a.job?.wage}</p>
             <div className="actions">
               <Link className="btn ghost" to={"/jobs/" + a.job.id}>Job</Link>
@@ -55,6 +64,7 @@ export default function Applications() {
           </div>
         ))}</div>
       )}
+      <ProfileModal open={modal.open} role={modal.role} userId={modal.userId} onClose={() => setModal({ ...modal, open: false })} />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export default function Home() {
   return (
-    <div className="page">
+    <div className="page" data-testid="home-page">
       <section className="hero">
         <div>
           <p className="eyebrow">SMART DAILY WAGE EMPLOYMENT</p>
@@ -21,7 +21,7 @@ export default function Home() {
         <div className="hero-panel">
           <h2>Built for real job days</h2>
           <ul>
-            <li>OTP-verified mobile accounts</li>
+            <li>Email and password accounts</li>
             <li>Skill and distance-aware job matching</li>
             <li>Wage negotiation with offer history</li>
             <li>Chat, extra-work requests and ratings</li>
