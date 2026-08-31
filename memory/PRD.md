@@ -59,6 +59,13 @@ Make the existing LabourLink application fully functional for real multi-user us
 - Conflict styling is gated to employer view so workers don't see busy styling on their own applications.
 - Testing agent iteration 10 verified 100% backend + all frontend flows.
 
+## Nearest-Worker Notifications shipped (Jan 2026 · iteration 11)
+- On job post, backend automatically notifies workers within 25 km whose `WorkerProfile.lat/lng` is set, nearest-first, up to a cap of 10.
+- Skips workers marked Busy in `WorkerAvailability` for the job's `job_date`, workers without coordinates, and jobs without coordinates.
+- Notification title "New job nearby", message includes wage and distance in km; existing Socket.IO push emits automatically.
+- Live location tracking (worker start/stop share, Socket.IO push, Leaflet map on `/jobs/:id/track`) remains fully functional from Phase 1.
+- Testing agent iteration 11 verified 100% (11/11 backend) including radius, ordering, and busy-day skip edge cases.
+
 ## Next tasks
 - Exercise a complete assigned-job lifecycle with two browser sessions and Razorpay test checkout.
 - Optional: enable Razorpay webhook once the dashboard secret is available.

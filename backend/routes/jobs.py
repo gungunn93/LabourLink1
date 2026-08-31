@@ -1,8 +1,8 @@
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required
 from extensions import db
-from models import Job, JobCategory, Application, EmployerProfile, User, WorkerAvailability
-from services.algorithms import match_score
+from models import Job, JobCategory, Application, EmployerProfile, User, WorkerAvailability, WorkerProfile
+from services.algorithms import match_score, haversine
 from services.notifications import notify
 from utils.responses import ok, err
 from utils.authz import current_user, role_required, optional_user
@@ -132,7 +132,45 @@ def create_job():
     if profile:
         profile.jobs_posted = (profile.jobs_posted or 0) + 1
     db.session.commit()
+    _notify_nearest_workers(job, radius_km=25, limit=10)
     return ok(job_json(job), "Job posted")
+
+
+def _notify_nearest_workers(job, radius_km=25, limit=10):
+    """Notify workers close to the job's location. Skips workers marked Busy
+    on the job's date (if job_date + availability rows exist)."""
+    if job.latitude is None or job.longitude is None:
+        return
+    candidates = (
+        db.session.query(WorkerProfile, User)
+        .join(User, WorkerProfile.user_id == User.id)
+        .filter(User.role == "worker", User.is_active == True)  # noqa: E712
+        .filter(WorkerProfile.latitude.isnot(None), WorkerProfile.longitude.isnot(None))
+        .all()
+    )
+    busy_workers = set()
+    if job.job_date:
+        rows = WorkerAvailability.query.filter_by(day=job.job_date, available=False).all()
+        busy_workers = {r.worker_id for r in rows}
+    scored = []
+    for wp, wu in candidates:
+        if wu.id in busy_workers:
+            continue
+        dist = haversine(wp.latitude, wp.longitude, job.latitude, job.longitude)
+        if dist is None or dist > radius_km:
+            continue
+        scored.append((dist, wu.id))
+    scored.sort(key=lambda x: x[0])
+    for dist, worker_id in scored[:limit]:
+        km = round(dist, 1)
+        notify(
+            worker_id,
+            "New job nearby",
+            f"{job.title} · ₹{int(job.wage)} · {km} km away in {job.location or 'nearby'}",
+            "job",
+        )
+    if scored:
+        db.session.commit()
 
 
 @jobs_bp.put("/jobs/<int:jid>")
