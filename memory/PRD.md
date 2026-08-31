@@ -31,8 +31,14 @@ Make the existing LabourLink application fully functional for real multi-user us
 ## Prioritized backlog
 - P1: Razorpay webhook reconciliation for delayed settlement events (deferred per user request).
 - P2: 404-specific UX on PublicProfile for bad IDs.
-- P2: Extract shared `_rating_breakdown` helper to a util module.
-- P2: Sweep remaining pages for legacy patterns.
+- P2: URL scheme allowlist on portfolio image_url (http/https/data:image) + shared _serialize_reviews helper.
+- P2: Rating filters — allow visitors to filter reviews by star count.
+
+## Enhancements shipped (Jan 2026 · iteration 7)
+- **Verified Reviews Badge** — public profile reviews now include `verified`, `job_id`, `job_title`. Green tick + job title renders only when the reviewer's Application on that job is Completed.
+- **Portfolio Uploads** — `WorkerPortfolio` model + CRUD endpoints (`GET/POST /api/workers/portfolio`, `DELETE /api/workers/portfolio/<id>`). PortfolioManager on `/profile` with image upload via existing `/api/upload`. Public profile shows a "Past work" grid.
+- **Share Profile Link** — Copy-link, WhatsApp deep-link (wa.me), and QR code (qrcode.react) available on `/workers/:id` and `/employers/:id`.
+- Testing agent iteration 7 verified 100% backend (7/7) + all frontend surfaces.
 
 ## Next tasks
 - Exercise a complete assigned-job lifecycle with two browser sessions and Razorpay test checkout.

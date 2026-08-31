@@ -33,7 +33,7 @@ export default function ProfileModal({ role, userId, open, onClose }) {
         <div className="modal-body">
           {loading && <Loading />}
           <ErrorBox text={err} />
-          {data && <ProfileView role={role} data={data} />}
+          {data && <ProfileView role={role} data={data} showShare={false} />}
         </div>
         {userId && (
           <div className="modal-foot">

@@ -262,3 +262,12 @@ class AdminLog(db.Model):
     admin_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     action = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class WorkerPortfolio(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    worker_id = db.Column(db.Integer, db.ForeignKey("user.id"), index=True, nullable=False)
+    image_url = db.Column(db.String(300), nullable=False)
+    caption = db.Column(db.String(200), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+

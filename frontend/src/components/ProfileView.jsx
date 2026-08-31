@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 
 function Stars({ value = 0 }) {
   const full = Math.round(value);
@@ -48,6 +50,14 @@ export function ReviewList({ reviews }) {
             <Stars value={r.rating} />
             {r.date && <span className="muted">· {new Date(r.date).toLocaleDateString()}</span>}
           </div>
+          <div className="review-meta">
+            {r.verified && (
+              <span className="verified-badge" data-testid="verified-badge" title="Verified: this reviewer completed the job">
+                <span className="verified-tick">✓</span> Verified{r.job_title ? ` · ${r.job_title}` : ""}
+              </span>
+            )}
+            {!r.verified && r.job_title && <span className="muted">Job: {r.job_title}</span>}
+          </div>
           {r.comment && <p className="review-comment">{r.comment}</p>}
         </li>
       ))}
@@ -55,7 +65,63 @@ export function ReviewList({ reviews }) {
   );
 }
 
-export default function ProfileView({ role, data }) {
+export function PortfolioGrid({ items }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <div>
+      <h3>Past work</h3>
+      <div className="portfolio-grid" data-testid="portfolio-grid">
+        {items.map((item) => (
+          <figure key={item.id} className="portfolio-item">
+            <img src={item.image_url} alt={item.caption || "Past work"} loading="lazy" />
+            {item.caption && <figcaption>{item.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ShareProfile({ role, userId }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/${role === "worker" ? "workers" : "employers"}/${userId}`;
+  const waLink = `https://wa.me/?text=${encodeURIComponent(`Check my LabourLink profile: ${url}`)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      const el = document.createElement("input");
+      el.value = url; document.body.appendChild(el); el.select();
+      document.execCommand("copy"); document.body.removeChild(el);
+      setCopied(true); setTimeout(() => setCopied(false), 1800);
+    }
+  };
+  return (
+    <div className="share-row">
+      <button className="btn ghost" data-testid="share-toggle" onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide share options" : "Share profile"}
+      </button>
+      {open && (
+        <div className="share-panel" data-testid="share-panel">
+          <div className="share-actions">
+            <input className="share-url" value={url} readOnly data-testid="share-url" />
+            <button className="btn primary" onClick={copy} data-testid="copy-link">{copied ? "Copied!" : "Copy link"}</button>
+            <a className="btn secondary" href={waLink} target="_blank" rel="noreferrer" data-testid="share-whatsapp">WhatsApp</a>
+          </div>
+          <div className="share-qr" data-testid="share-qr">
+            <QRCodeSVG value={url} size={140} includeMargin bgColor="#ffffff" fgColor="#0b4f52" />
+            <p className="muted">Scan to open this profile</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ProfileView({ role, data, showShare = true }) {
   if (!data) return null;
   const p = data.profile || {};
   const isWorker = role === "worker";
@@ -79,7 +145,9 @@ export default function ProfileView({ role, data }) {
       </div>
       {!isWorker && p.about && <p className="profile-about">{p.about}</p>}
       {isWorker && p.languages && <p className="muted">Languages: {p.languages}</p>}
+      {showShare && data.user?.id && <ShareProfile role={role} userId={data.user.id} />}
       <RatingBreakdown rating={data.rating} />
+      {isWorker && <PortfolioGrid items={data.portfolio} />}
       <h3>Reviews</h3>
       <ReviewList reviews={data.reviews} />
     </div>

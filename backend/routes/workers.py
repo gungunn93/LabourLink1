@@ -2,7 +2,7 @@ from flask import Blueprint, request
 from flask_jwt_extended import jwt_required
 
 from extensions import db
-from models import WorkerProfile, Wallet, WalletTransaction, Application, Job, RatingReview, User
+from models import WorkerProfile, Wallet, WalletTransaction, Application, Job, RatingReview, User, WorkerPortfolio
 from services.algorithms import match_score
 from utils.responses import ok, err
 from utils.authz import current_user, role_required
@@ -26,6 +26,31 @@ def _rating_breakdown(user_id):
         "count": count,
         "breakdown": [{"stars": stars, "count": breakdown[stars]} for stars in (5, 4, 3, 2, 1)],
     }
+
+
+def _serialize_reviews(reviews):
+    output = []
+    for review in reviews:
+        reviewer = db.session.get(User, review.reviewer_id)
+        job = db.session.get(Job, review.job_id) if review.job_id else None
+        application = None
+        if job and review.job_id:
+            application = Application.query.filter_by(job_id=review.job_id, worker_id=review.reviewee_id).first()
+            if not application:
+                application = Application.query.filter_by(job_id=review.job_id, worker_id=review.reviewer_id).first()
+        verified = bool(application and application.status == "Completed")
+        output.append(
+            {
+                "rating": review.rating,
+                "comment": review.comment,
+                "reviewer": reviewer.name if reviewer else "User",
+                "date": safe_iso(review.created_at),
+                "job_id": review.job_id,
+                "job_title": job.title if job else None,
+                "verified": verified,
+            }
+        )
+    return output
 
 PROFILE_FIELDS = [
     "skills", "experience", "location", "latitude", "longitude", "availability",
@@ -155,6 +180,7 @@ def public_worker_profile(uid):
     profile = WorkerProfile.query.filter_by(user_id=uid).first()
     reviews, rating = _rating_breakdown(uid)
     completed = Application.query.filter_by(worker_id=uid, status="Completed").count()
+    portfolio = WorkerPortfolio.query.filter_by(worker_id=uid).order_by(WorkerPortfolio.created_at.desc()).all()
     return ok(
         {
             "user": {"id": user.id, "name": user.name, "role": user.role},
@@ -168,14 +194,41 @@ def public_worker_profile(uid):
                 "completed_jobs": (profile.completed_jobs if profile else 0) or completed,
             },
             "rating": rating,
-            "reviews": [
-                {
-                    "rating": review.rating,
-                    "comment": review.comment,
-                    "reviewer": (db.session.get(User, review.reviewer_id).name if db.session.get(User, review.reviewer_id) else "User"),
-                    "date": safe_iso(review.created_at),
-                }
-                for review in reviews
+            "reviews": _serialize_reviews(reviews),
+            "portfolio": [
+                {"id": item.id, "image_url": item.image_url, "caption": item.caption or "", "date": safe_iso(item.created_at)}
+                for item in portfolio
             ],
         }
     )
+
+
+@workers_bp.get("/workers/portfolio")
+@role_required("worker")
+def list_portfolio():
+    items = WorkerPortfolio.query.filter_by(worker_id=current_user().id).order_by(WorkerPortfolio.created_at.desc()).all()
+    return ok([{"id": i.id, "image_url": i.image_url, "caption": i.caption or "", "date": safe_iso(i.created_at)} for i in items])
+
+
+@workers_bp.post("/workers/portfolio")
+@role_required("worker")
+def add_portfolio():
+    data = request.get_json(silent=True) or {}
+    image_url = (data.get("image_url") or "").strip()
+    if not image_url:
+        return err("image_url is required")
+    item = WorkerPortfolio(worker_id=current_user().id, image_url=image_url, caption=(data.get("caption") or "").strip())
+    db.session.add(item)
+    db.session.commit()
+    return ok({"id": item.id, "image_url": item.image_url, "caption": item.caption, "date": safe_iso(item.created_at)}, "Added")
+
+
+@workers_bp.delete("/workers/portfolio/<int:pid>")
+@role_required("worker")
+def delete_portfolio(pid):
+    item = db.session.get(WorkerPortfolio, pid)
+    if not item or item.worker_id != current_user().id:
+        return err("Portfolio item not found", 404)
+    db.session.delete(item)
+    db.session.commit()
+    return ok({}, "Deleted")
