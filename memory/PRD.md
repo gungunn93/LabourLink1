@@ -40,6 +40,13 @@ Make the existing LabourLink application fully functional for real multi-user us
 - **Share Profile Link** — Copy-link, WhatsApp deep-link (wa.me), and QR code (qrcode.react) available on `/workers/:id` and `/employers/:id`.
 - Testing agent iteration 7 verified 100% backend (7/7) + all frontend surfaces.
 
+## Availability Calendar shipped (Jan 2026 · iteration 8)
+- Reused existing `WorkerAvailability` model (day = ISO YYYY-MM-DD).
+- New endpoints: `GET /api/workers/availability`, `PUT /api/workers/availability` (upsert + `remove:true`), `GET /api/workers/<id>/availability` (public), and `availability_days` now included in `/api/workers/<id>/public`.
+- New components: `AvailabilityCalendar` (monthly grid), `AvailabilityEditor` (dirty-tracking save on `/profile`).
+- Editable calendar cycles Available → Busy → clear on click; past dates disabled. Public profile shows read-only version with month navigation.
+- Testing agent iteration 8 verified 100% (11/11 backend + full frontend flow).
+
 ## Next tasks
 - Exercise a complete assigned-job lifecycle with two browser sessions and Razorpay test checkout.
 - Optional: enable Razorpay webhook once the dashboard secret is available.

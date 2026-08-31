@@ -1,0 +1,23 @@
+{
+  "summary": "Tested new Availability Calendar feature end-to-end. 11/11 backend pytest cases pass (GET/PUT worker availability, remove:true, silent-ignore of invalid dates, employer 403, public GET, 404 for non-worker, availability_days key in /workers/<id>/public). Frontend flow verified via Playwright on worker qa.worker (id=6): editor mounts on /profile with data-testid=availability-editor + availability-calendar + save-availability. Save button starts disabled with text 'Saved'; toggling a future day cycles free -> busy -> clear correctly; button enables with 'Save 1 change'/'Save N changes'; after save toast 'Availability saved' shows and button returns to 'Saved' disabled. Past dates disabled. Seeded September 2026 data renders (5,6,10 free; 8 busy). Public /workers/6 renders availability-public with read-only disabled cells and month navigation (cal-prev/cal-next). Cleanup restored seed state.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_availability_calendar.py",
+    "/app/test_reports/pytest/availability_calendar.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "WorkerAvailability.day is a String(30) column being repurposed for ISO YYYY-MM-DD dates. Works fine, but consider a real Date column + unique(worker_id, day) constraint to prevent duplicates via race conditions.",
+    "PUT /workers/availability silently drops invalid dates. Consider returning warnings/rejected entries in the response body so the client can surface issues.",
+    "AvailabilityCalendar.jsx today comparison uses lexicographic string comparison on ISO dates (iso < today) — works, but a small helper would be more robust.",
+    "In AvailabilityEditor.onChange, the diff logic re-computes 'dirty' against 'days' every change. If a user cycles back to the original state, dirty still contains an entry rather than being empty (verified: after clear it still says 'Save 1 change'). Minor UX nit — not a blocker."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "qa.worker@example.com / LabourLinkQA!2026 (id=6), qa.employer@example.com / LabourLinkQA!2026 (id=11)",
+  "seed_data_creation": "Test fixture auto-restores September 2026 seed after run: 5,6,10 available; 8 busy. A transient 2026-12-15 marker is created and removed during the frontend flow.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Availability endpoints live at /api/workers/availability (GET/PUT, worker-auth), /api/workers/<id>/availability (public), /api/workers/<id>/public now returns availability_days. Frontend test-ids: availability-editor, availability-calendar, availability-public, cal-prev, cal-next, cal-title, cal-day-<YYYY-MM-DD>, save-availability. Editor uses cycle available -> busy -> clear on click; past days disabled. Save button label reflects dirty count."
+}

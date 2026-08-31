@@ -2,13 +2,35 @@ from flask import Blueprint, request
 from flask_jwt_extended import jwt_required
 
 from extensions import db
-from models import WorkerProfile, Wallet, WalletTransaction, Application, Job, RatingReview, User, WorkerPortfolio
+from models import WorkerProfile, Wallet, WalletTransaction, Application, Job, RatingReview, User, WorkerPortfolio, WorkerAvailability
 from services.algorithms import match_score
 from utils.responses import ok, err
 from utils.authz import current_user, role_required
 from utils.serialize import user_json, job_json, safe_iso
 
 workers_bp = Blueprint("workers", __name__)
+
+
+ISO_DATE_LEN = 10  # YYYY-MM-DD
+
+
+def _valid_iso_date(value):
+    if not isinstance(value, str) or len(value) != ISO_DATE_LEN:
+        return False
+    try:
+        from datetime import date
+        date.fromisoformat(value)
+        return True
+    except Exception:
+        return False
+
+
+def _availability_for(worker_id):
+    rows = WorkerAvailability.query.filter_by(worker_id=worker_id).all()
+    return sorted(
+        [{"date": r.day, "available": bool(r.available)} for r in rows if r.day and len(r.day) == ISO_DATE_LEN],
+        key=lambda x: x["date"],
+    )
 
 
 def _rating_breakdown(user_id):
@@ -199,6 +221,7 @@ def public_worker_profile(uid):
                 {"id": item.id, "image_url": item.image_url, "caption": item.caption or "", "date": safe_iso(item.created_at)}
                 for item in portfolio
             ],
+            "availability_days": _availability_for(uid),
         }
     )
 
@@ -232,3 +255,45 @@ def delete_portfolio(pid):
     db.session.delete(item)
     db.session.commit()
     return ok({}, "Deleted")
+
+
+@workers_bp.get("/workers/availability")
+@role_required("worker")
+def my_availability():
+    return ok(_availability_for(current_user().id))
+
+
+@workers_bp.put("/workers/availability")
+@role_required("worker")
+def update_availability():
+    data = request.get_json(silent=True) or {}
+    entries = data.get("days") or []
+    if not isinstance(entries, list):
+        return err("days must be a list")
+    worker_id = current_user().id
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        d = entry.get("date")
+        if not _valid_iso_date(d):
+            continue
+        available = bool(entry.get("available"))
+        row = WorkerAvailability.query.filter_by(worker_id=worker_id, day=d).first()
+        if entry.get("remove"):
+            if row:
+                db.session.delete(row)
+            continue
+        if row:
+            row.available = available
+        else:
+            db.session.add(WorkerAvailability(worker_id=worker_id, day=d, available=available))
+    db.session.commit()
+    return ok(_availability_for(worker_id), "Availability updated")
+
+
+@workers_bp.get("/workers/<int:uid>/availability")
+def public_availability(uid):
+    user = db.session.get(User, uid)
+    if not user or user.role != "worker":
+        return err("Worker not found", 404)
+    return ok(_availability_for(uid))

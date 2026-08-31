@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { ErrorBox, Loading } from "../components/States";
 import { useToast } from "../context/ToastContext";
 import PortfolioManager from "../components/PortfolioManager";
+import AvailabilityEditor from "../components/AvailabilityEditor";
 
 export default function Profile() {
   const { user } = useAuth();
@@ -78,6 +79,11 @@ export default function Profile() {
           <button className="btn primary" onClick={save}>Save profile</button>
         </div>
       </div>
+      {user?.role === "worker" && (
+        <div className="card form-card" style={{ marginTop: 16 }}>
+          <AvailabilityEditor />
+        </div>
+      )}
       {user?.role === "worker" && (
         <div className="card form-card" style={{ marginTop: 16 }}>
           <PortfolioManager />

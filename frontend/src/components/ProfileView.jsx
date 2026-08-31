@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import AvailabilityCalendar from "./AvailabilityCalendar";
 
 function Stars({ value = 0 }) {
   const full = Math.round(value);
@@ -147,6 +148,12 @@ export default function ProfileView({ role, data, showShare = true }) {
       {isWorker && p.languages && <p className="muted">Languages: {p.languages}</p>}
       {showShare && data.user?.id && <ShareProfile role={role} userId={data.user.id} />}
       <RatingBreakdown rating={data.rating} />
+      {isWorker && data.availability_days && data.availability_days.length > 0 && (
+        <div data-testid="availability-public">
+          <h3>Availability</h3>
+          <AvailabilityCalendar value={data.availability_days} editable={false} />
+        </div>
+      )}
       {isWorker && <PortfolioGrid items={data.portfolio} />}
       <h3>Reviews</h3>
       <ReviewList reviews={data.reviews} />

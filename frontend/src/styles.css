@@ -229,3 +229,25 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
   .share-actions { grid-template-columns: 1fr; }
   .portfolio-upload { grid-template-columns: 1fr; }
 }
+
+/* Availability calendar */
+.cal-wrap { display: grid; gap: 10px; padding: 14px; background: var(--bg-2); border-radius: 14px; }
+.cal-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.cal-head .btn { padding: 6px 12px; font-size: 18px; line-height: 1; }
+.cal-title { text-align: center; font-weight: 800; color: var(--teal); font-size: 16px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-dow { text-align: center; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.cal-dow-cell { padding: 4px 0; }
+.cal-cell { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 0; font: inherit; color: var(--teal); transition: transform .12s ease, background .12s ease; }
+.cal-cell:hover:not(:disabled) { transform: translateY(-1px); }
+.cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal-cell.past { color: #b0bcbe; background: #f3f6f5; cursor: not-allowed; }
+.cal-cell.today { outline: 2px solid var(--orange); outline-offset: -2px; }
+.cal-cell.free { background: #dff5e3; border-color: #b7e5c1; color: #1b6b34; font-weight: 700; }
+.cal-cell.busy { background: #fde3e3; border-color: #f2b0b0; color: #8b2c2c; font-weight: 700; }
+.cal-day-num { font-size: 14px; }
+.cal-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.cal-dot.free { background: #22a04a; }
+.cal-dot.busy { background: #d93a3a; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
