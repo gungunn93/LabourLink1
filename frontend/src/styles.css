@@ -256,3 +256,10 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 .filter-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0 16px; padding: 10px 14px; background: var(--bg-2); border-radius: 12px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--teal); font-weight: 600; cursor: pointer; user-select: none; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; }
+
+/* Applications: availability conflict */
+.card.conflict { opacity: .62; border: 1px dashed #d93a3a; background: repeating-linear-gradient(45deg, white, white 8px, #fff5f5 8px, #fff5f5 16px); }
+.card.conflict:hover { opacity: .82; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-left: 6px; }
+.pill.busy { background: #fde3e3; color: #8b2c2c; border: 1px solid #f2b0b0; }
+.pill.free { background: #dff5e3; color: #1b6b34; border: 1px solid #b7e5c1; }

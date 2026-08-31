@@ -3,7 +3,7 @@ from flask_jwt_extended import jwt_required
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models import Application, Job, User, EmployerProfile
+from models import Application, Job, User, EmployerProfile, WorkerAvailability
 from services.notifications import notify
 from services.chat_service import get_or_create_conversation
 from utils.responses import ok, err
@@ -13,9 +13,19 @@ from utils.serialize import job_json, user_json, safe_iso
 applications_bp = Blueprint("applications", __name__)
 
 
+def _worker_availability_on(worker_id, iso_day):
+    if not worker_id or not iso_day:
+        return None
+    row = WorkerAvailability.query.filter_by(worker_id=worker_id, day=iso_day).first()
+    if not row:
+        return None
+    return bool(row.available)
+
+
 def _serialize(application):
     job = db.session.get(Job, application.job_id)
     worker = db.session.get(User, application.worker_id)
+    availability = _worker_availability_on(application.worker_id, job.job_date if job else None) if job and job.job_date else None
     return {
         "id": application.id,
         "job": job_json(job) if job else {},
@@ -24,6 +34,8 @@ def _serialize(application):
         "note": application.note,
         "agreed_wage": application.agreed_wage,
         "applied_at": safe_iso(application.applied_at),
+        "worker_availability": availability,  # true/false/null
+        "availability_conflict": availability is False,
     }
 
 

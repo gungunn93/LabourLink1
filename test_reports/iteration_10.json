@@ -1,0 +1,32 @@
+{
+  "summary": "Tested the Invite-Only-If-Free feature end-to-end. Backend pytest suite (5/5) verifies GET /api/applications returns worker_availability and availability_conflict fields, with app 25 (Sept 5) available=true/conflict=false and app 26 (Sept 8) available=false/conflict=true for qa.worker. Frontend Playwright confirms employer sees busy-filter-row + hide-busy checkbox, busy-badge-26 with correct text and conflict card class, free-badge-25 with correct text; toggling hide removes app 26 card and keeps app 25; clicking Accept on the busy application triggers window.confirm and no PUT is made when the confirm is dismissed. Worker view correctly hides the filter row and both badges.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Applications card", "issue": "Worker's own busy applications also get the 'conflict' card class (dashed red border + striped bg) because cardCls is not gated by isEmployer. Spec framed this as an employer-only visual; worker sees the greyed-out styling on their own busy applications.", "selector": "[data-testid=application-card-26]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_availability_conflict_apps.py",
+    "/app/test_reports/pytest/avail_conflict.xml"
+  ],
+  "action_items": [
+    "OPTIONAL: gate the `conflict` card class in Applications.jsx behind isEmployer so workers don't see busy styling on their own applications (line 62)."
+  ],
+  "critical_code_review_comments": [
+    "applications.py: _worker_availability_on runs one DB query per application in a loop (N+1). Fine for current volumes; batch-fetch WorkerAvailability by (worker_id, day) pairs if lists grow.",
+    "Applications.jsx: Accept confirm uses native window.confirm; consider a shadcn Dialog for a consistent UX, but functionally correct.",
+    "Applications.jsx: conflict styling should be gated by isEmployer to match the feature spec (see UI bug above)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_availability_conflict_apps.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "95%"},
+  "test_credentials": "qa.employer@example.com / LabourLinkQA!2026 and qa.worker@example.com / LabourLinkQA!2026",
+  "seed_data_creation": "None; used pre-seeded applications 25 (Painting Sept 5, free) and 26 (Cleaning Sept 8, busy).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Feature works. Only low-priority polish: gate `.conflict` card class behind isEmployer in Applications.jsx so workers don't see the busy styling on their own applications. Backend pytest at /app/backend/tests/test_availability_conflict_apps.py covers all availability serialization contracts."
+}

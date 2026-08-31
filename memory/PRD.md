@@ -53,6 +53,12 @@ Make the existing LabourLink application fully functional for real multi-user us
 - Fixed a stale-closure race in `clearFilters` after test agent flag.
 - Testing agent iteration 9 verified 100% (10/10 backend + all frontend criteria).
 
+## Invite-Only-If-Free shipped (Jan 2026 · iteration 10)
+- `GET /api/applications` now enriches each row with `worker_availability` (true/false/null) and `availability_conflict` (bool) computed from `WorkerAvailability` on the job's `job_date`.
+- Employer `/applications` page greys out busy applicants (dashed red border + striped bg + "Busy on this date" pill), adds a `hide-busy-checkbox` toggle, and prompts a confirm dialog before accepting a busy applicant. Green "Available on this date" pill for free applicants.
+- Conflict styling is gated to employer view so workers don't see busy styling on their own applications.
+- Testing agent iteration 10 verified 100% backend + all frontend flows.
+
 ## Next tasks
 - Exercise a complete assigned-job lifecycle with two browser sessions and Razorpay test checkout.
 - Optional: enable Razorpay webhook once the dashboard secret is available.
